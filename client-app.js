@@ -1,7 +1,19 @@
 const API_BASE = 'https://smti.uk/tfila/api';
 
+// הגיעו בלחיצה מהאזור האישי של SMT (smti.uk/my): מחליפים אישור חתום במפתח כניסה. לא הצליח? מסך הכניסה הרגיל
+async function smtEnter() {
+    if (location.hash !== '#smt') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const post = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(8000) }).then(r => r.json());
+    try {
+        const { pass } = await post('/my/api/pass', { to: 'tfila' });
+        const { session } = pass ? await post(`${API_BASE}/login`, { pass }) : {};
+        if (session) localStorage.setItem('admin_pass', session);
+    } catch (e) { /* מסך הכניסה הרגיל */ }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    checkAuth();
+    smtEnter().then(checkAuth);
     setupModals();
 });
 
